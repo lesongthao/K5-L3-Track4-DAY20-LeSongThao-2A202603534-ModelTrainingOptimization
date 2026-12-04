@@ -1,0 +1,35 @@
+{
+  "run": "aug_s0",
+  "threshold": 0.25,
+  "imgsz": 160,
+  "variants": [
+    {
+      "name": "PyTorch FP32",
+      "size_mb": 6.2,
+      "ms_per_img": 15.678,
+      "val_macro_f1": 0.95389,
+      "val_disease_recall": 0.98857
+    },
+    {
+      "name": "ONNX FP32",
+      "size_mb": 6.09,
+      "ms_per_img": 2.028,
+      "val_macro_f1": 0.95389,
+      "val_disease_recall": 0.98857
+    },
+    {
+      "name": "ONNX INT8 (Dynamic)",
+      "size_mb": 1.69,
+      "ms_per_img": 11.784,
+      "val_macro_f1": 0.2501,
+      "val_disease_recall": 0.66286
+    },
+    {
+      "name": "ONNX INT8 (Static QDQ)",
+      "size_mb": 1.72,
+      "ms_per_img": 2.247,
+      "val_macro_f1": 0.30995,
+      "val_disease_recall": 0.72571
+    }
+  ]
+}

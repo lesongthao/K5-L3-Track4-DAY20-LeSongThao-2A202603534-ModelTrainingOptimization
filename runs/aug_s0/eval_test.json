@@ -1,0 +1,38 @@
+{
+  "run": "aug_s0",
+  "split": "test",
+  "threshold": 0.25,
+  "imgsz": 160,
+  "seed": 0,
+  "weights": "runs/aug_s0/weights/best.pt",
+  "evaluated_at": "2026-12-04 17:43:47",
+  "macro_f1": 0.95398,
+  "accuracy": 0.95385,
+  "disease_recall": 0.99425,
+  "disease_precision": 0.98295,
+  "disease_f1": 0.98857,
+  "macro_f1_at_threshold": 0.95789,
+  "per_class_f1": {
+    "angular_leaf_spot": 0.95402,
+    "bean_rust": 0.93714,
+    "healthy": 0.97076
+  },
+  "confusion_matrix": [
+    [
+      83,
+      4,
+      0
+    ],
+    [
+      3,
+      82,
+      2
+    ],
+    [
+      1,
+      2,
+      83
+    ]
+  ],
+  "n_classes_seen": 3
+}

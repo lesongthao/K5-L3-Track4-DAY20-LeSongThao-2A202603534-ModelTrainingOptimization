@@ -1,0 +1,39 @@
+{
+  "name": "aug_s0",
+  "args": {
+    "name": "aug_s0",
+    "data": "C:\\Users\\Thao\\AI_Workspace\\1_Lab_Day\\K5-L3-Track4-DAY20-LeSongThao-2A202603534-ModelTrainingOptimization\\data\\beans",
+    "arch": "mobilenet_v3_small",
+    "epochs": 20,
+    "imgsz": 160,
+    "batch": 32,
+    "seed": 0,
+    "lr0": 0.001,
+    "backbone_lr_mult": 1.0,
+    "weight_decay": 0.0001,
+    "schedule": "linear",
+    "warmup_ratio": 0.1,
+    "wsd_decay": 0.2,
+    "aug": "field",
+    "lpft_epochs": 0,
+    "label_smoothing": 0.0,
+    "mixup_alpha": 0.0,
+    "ema_decay": 0.0,
+    "train_fraction": 1.0,
+    "save_errors": null,
+    "out_root": "C:\\Users\\Thao\\AI_Workspace\\1_Lab_Day\\K5-L3-Track4-DAY20-LeSongThao-2A202603534-ModelTrainingOptimization\\runs"
+  },
+  "optimizer_actual": "AdamW(lr_head=0.001, lr_backbone=0.001, weight_decay=0.0001)",
+  "lr_peak_actual": 0.000984,
+  "best_epoch": 19,
+  "best_val_macro_f1": 0.95389,
+  "minutes": 5.835,
+  "env": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "device": "cpu",
+    "cpu_threads": "12",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git": "e077e8a"
+  }
+}

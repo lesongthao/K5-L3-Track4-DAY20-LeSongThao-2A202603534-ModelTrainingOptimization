@@ -1,0 +1,30 @@
+[
+  {
+    "fraction": 0.25,
+    "n_train": 194,
+    "val_macro_f1": 0.89309,
+    "val_disease_recall": 0.98286,
+    "minutes": 2.515
+  },
+  {
+    "fraction": 0.5,
+    "n_train": 387,
+    "val_macro_f1": 0.91598,
+    "val_disease_recall": 0.98286,
+    "minutes": 3.087
+  },
+  {
+    "fraction": 0.75,
+    "n_train": 580,
+    "val_macro_f1": 0.93492,
+    "val_disease_recall": 0.98286,
+    "minutes": 4.614
+  },
+  {
+    "fraction": 1.0,
+    "n_train": 774,
+    "val_macro_f1": 0.95389,
+    "val_disease_recall": 0.98286,
+    "minutes": 7.44
+  }
+]

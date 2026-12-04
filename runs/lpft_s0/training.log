@@ -1,0 +1,25 @@
+run: lpft_s0 | arch: mobilenet_v3_small | imgsz: 160 | batch: 32 | seed: 0
+optimizer: AdamW(lr_head=0.001, lr_backbone=0.0002, weight_decay=0.0001)
+schedule: linear (warmup=0.1, wsd_decay=0.2) | aug: none | lpft: 5 | ls: 0.0 | mixup: 0.0 | ema: 0.0
+epoch 01/20 [lp] | train_loss=0.9539 | val_loss=0.8042 | val_f1=0.6581 | val_acc=0.6820 | dis_rec=0.9143 | lr=0.000533
+epoch 02/20 [lp] | train_loss=0.5695 | val_loss=0.6206 | val_f1=0.7641 | val_acc=0.7701 | dis_rec=0.9429 | lr=0.000984
+epoch 03/20 [lp] | train_loss=0.4809 | val_loss=0.6242 | val_f1=0.7132 | val_acc=0.7241 | dis_rec=0.7829 | lr=0.000947
+epoch 04/20 [lp] | train_loss=0.3572 | val_loss=0.7047 | val_f1=0.7020 | val_acc=0.7126 | dis_rec=0.7486 | lr=0.000892
+epoch 05/20 [lp] | train_loss=0.2743 | val_loss=0.5416 | val_f1=0.7885 | val_acc=0.7931 | dis_rec=0.8686 | lr=0.000837
+[epoch 6] LP-FT: mở băng toàn bộ backbone (lr_mult=0.2)
+epoch 06/20 [ft] | train_loss=0.2041 | val_loss=0.5001 | val_f1=0.8087 | val_acc=0.8123 | dis_rec=0.8514 | lr=0.000782
+epoch 07/20 [ft] | train_loss=0.0916 | val_loss=0.3684 | val_f1=0.8643 | val_acc=0.8659 | dis_rec=0.9429 | lr=0.000726
+epoch 08/20 [ft] | train_loss=0.0401 | val_loss=0.3739 | val_f1=0.8592 | val_acc=0.8621 | dis_rec=0.9371 | lr=0.000671
+epoch 09/20 [ft] | train_loss=0.0183 | val_loss=0.3688 | val_f1=0.8606 | val_acc=0.8621 | dis_rec=0.9314 | lr=0.000616
+epoch 10/20 [ft] | train_loss=0.0124 | val_loss=0.3660 | val_f1=0.8641 | val_acc=0.8659 | dis_rec=0.9314 | lr=0.000561
+epoch 11/20 [ft] | train_loss=0.0108 | val_loss=0.3929 | val_f1=0.8763 | val_acc=0.8774 | dis_rec=0.9314 | lr=0.000506
+epoch 12/20 [ft] | train_loss=0.0075 | val_loss=0.3722 | val_f1=0.8845 | val_acc=0.8851 | dis_rec=0.9486 | lr=0.000451
+epoch 13/20 [ft] | train_loss=0.0303 | val_loss=0.3668 | val_f1=0.8917 | val_acc=0.8927 | dis_rec=0.9486 | lr=0.000396
+epoch 14/20 [ft] | train_loss=0.0037 | val_loss=0.3528 | val_f1=0.8921 | val_acc=0.8927 | dis_rec=0.9486 | lr=0.000341
+epoch 15/20 [ft] | train_loss=0.0033 | val_loss=0.3493 | val_f1=0.8806 | val_acc=0.8812 | dis_rec=0.9543 | lr=0.000286
+epoch 16/20 [ft] | train_loss=0.0061 | val_loss=0.3390 | val_f1=0.8963 | val_acc=0.8965 | dis_rec=0.9600 | lr=0.000230
+epoch 17/20 [ft] | train_loss=0.0026 | val_loss=0.3461 | val_f1=0.8921 | val_acc=0.8927 | dis_rec=0.9600 | lr=0.000175
+epoch 18/20 [ft] | train_loss=0.0023 | val_loss=0.3448 | val_f1=0.8845 | val_acc=0.8851 | dis_rec=0.9657 | lr=0.000120
+epoch 19/20 [ft] | train_loss=0.0029 | val_loss=0.3371 | val_f1=0.9002 | val_acc=0.9004 | dis_rec=0.9657 | lr=0.000065
+epoch 20/20 [ft] | train_loss=0.0023 | val_loss=0.3345 | val_f1=0.9002 | val_acc=0.9004 | dis_rec=0.9657 | lr=0.000010
+DONE lpft_s0 in 6.73 min | best_epoch=19 | val_macro_f1=0.9002 | val_acc=0.9004 | val_dis_rec=0.9657

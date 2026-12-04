@@ -1,0 +1,24 @@
+run: base_s0 | arch: mobilenet_v3_small | imgsz: 160 | batch: 32 | seed: 0
+optimizer: AdamW(lr_head=0.001, lr_backbone=0.001, weight_decay=0.0001)
+schedule: linear (warmup=0.1, wsd_decay=0.2) | aug: none | lpft: 0 | ls: 0.0 | mixup: 0.0 | ema: 0.0
+epoch 01/20 [ft] | train_loss=0.8410 | val_loss=0.5990 | val_f1=0.7097 | val_acc=0.7318 | dis_rec=0.9371 | lr=0.000533
+epoch 02/20 [ft] | train_loss=0.2433 | val_loss=1.4588 | val_f1=0.5737 | val_acc=0.6667 | dis_rec=0.9429 | lr=0.000984
+epoch 03/20 [ft] | train_loss=0.1584 | val_loss=0.8822 | val_f1=0.7664 | val_acc=0.7893 | dis_rec=0.9029 | lr=0.000947
+epoch 04/20 [ft] | train_loss=0.0528 | val_loss=1.9772 | val_f1=0.6574 | val_acc=0.7012 | dis_rec=0.9600 | lr=0.000892
+epoch 05/20 [ft] | train_loss=0.0585 | val_loss=1.2135 | val_f1=0.7775 | val_acc=0.7931 | dis_rec=0.9657 | lr=0.000837
+epoch 06/20 [ft] | train_loss=0.0277 | val_loss=1.1594 | val_f1=0.8097 | val_acc=0.8199 | dis_rec=0.9486 | lr=0.000782
+epoch 07/20 [ft] | train_loss=0.0256 | val_loss=0.7098 | val_f1=0.8539 | val_acc=0.8582 | dis_rec=0.9371 | lr=0.000726
+epoch 08/20 [ft] | train_loss=0.0122 | val_loss=0.4005 | val_f1=0.9199 | val_acc=0.9195 | dis_rec=0.9829 | lr=0.000671
+epoch 09/20 [ft] | train_loss=0.0089 | val_loss=0.3572 | val_f1=0.9199 | val_acc=0.9195 | dis_rec=0.9829 | lr=0.000616
+epoch 10/20 [ft] | train_loss=0.0116 | val_loss=0.3195 | val_f1=0.9198 | val_acc=0.9195 | dis_rec=0.9771 | lr=0.000561
+epoch 11/20 [ft] | train_loss=0.0070 | val_loss=0.3633 | val_f1=0.9089 | val_acc=0.9081 | dis_rec=0.9943 | lr=0.000506
+epoch 12/20 [ft] | train_loss=0.0071 | val_loss=0.3824 | val_f1=0.9090 | val_acc=0.9081 | dis_rec=0.9943 | lr=0.000451
+epoch 13/20 [ft] | train_loss=0.0360 | val_loss=0.4095 | val_f1=0.9038 | val_acc=0.9042 | dis_rec=0.9371 | lr=0.000396
+epoch 14/20 [ft] | train_loss=0.0027 | val_loss=0.3735 | val_f1=0.9117 | val_acc=0.9119 | dis_rec=0.9429 | lr=0.000341
+epoch 15/20 [ft] | train_loss=0.0071 | val_loss=0.3408 | val_f1=0.9348 | val_acc=0.9349 | dis_rec=0.9714 | lr=0.000286
+epoch 16/20 [ft] | train_loss=0.0006 | val_loss=0.3826 | val_f1=0.9310 | val_acc=0.9310 | dis_rec=0.9771 | lr=0.000230
+epoch 17/20 [ft] | train_loss=0.0007 | val_loss=0.3685 | val_f1=0.9269 | val_acc=0.9272 | dis_rec=0.9771 | lr=0.000175
+epoch 18/20 [ft] | train_loss=0.0013 | val_loss=0.3556 | val_f1=0.9309 | val_acc=0.9310 | dis_rec=0.9771 | lr=0.000120
+epoch 19/20 [ft] | train_loss=0.0007 | val_loss=0.3805 | val_f1=0.9269 | val_acc=0.9272 | dis_rec=0.9771 | lr=0.000065
+epoch 20/20 [ft] | train_loss=0.0021 | val_loss=0.3788 | val_f1=0.9307 | val_acc=0.9310 | dis_rec=0.9771 | lr=0.000010
+DONE base_s0 in 4.61 min | best_epoch=15 | val_macro_f1=0.9348 | val_acc=0.9349 | val_dis_rec=0.9714
