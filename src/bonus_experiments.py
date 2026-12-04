@@ -13,9 +13,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import onnxruntime as ort
 from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_dynamic, quantize_static
+from PIL import Image
 import torch
 
-from src.data_utils import build_split_loader
+from src.data_utils import build_split_loader, build_transforms
 from src.metrics import compute_metrics
 from src.schedules import build_model
 from src.train_cls import predict_probs, run_training
@@ -135,8 +136,42 @@ def run_learning_curve(cfg: argparse.Namespace) -> list[dict]:
     return results
 
 
-def eval_ort_session(sess: ort.InferenceSession, loader: torch.utils.data.DataLoader, threshold: float) -> tuple[dict, float]:
-    """Đánh giá mô hình ONNX Runtime trên toàn bộ val và đo độ trễ trung bình ms/ảnh (batch=1)."""
+def _measure_e2e_ms(
+    sample_path: str,
+    imgsz: int,
+    infer_fn,
+    threshold: float,
+    warmup: int = 15,
+    runs: int = 100,
+) -> float:
+    """Đo độ trễ end-to-end (đọc ảnh PIL + tiền xử lý + forward + softmax + ngưỡng)."""
+    _, eval_tf = build_transforms(imgsz, "none")
+
+    def one_step() -> bool:
+        with Image.open(sample_path) as im:
+            tensor = eval_tf(im.convert("RGB")).unsqueeze(0)
+        logits = infer_fn(tensor)
+        shifted = logits - logits.max(axis=1, keepdims=True)
+        exps = np.exp(shifted)
+        probs = exps / exps.sum(axis=1, keepdims=True)
+        return bool((1.0 - probs[0, 2]) >= threshold)
+
+    for _ in range(warmup):
+        one_step()
+    t0 = time.perf_counter()
+    for _ in range(runs):
+        one_step()
+    return round((time.perf_counter() - t0) * 1000.0 / runs, 3)
+
+
+def eval_ort_session(
+    sess: ort.InferenceSession,
+    loader: torch.utils.data.DataLoader,
+    threshold: float,
+    sample_path: str,
+    imgsz: int,
+) -> tuple[dict, float, float]:
+    """Đánh giá mô hình ONNX Runtime trên val, đo forward ms/ảnh và end-to-end ms/ảnh."""
     input_name = sess.get_inputs()[0].name
     all_probs: list[np.ndarray] = []
     all_targets: list[np.ndarray] = []
@@ -154,17 +189,19 @@ def eval_ort_session(sess: ort.InferenceSession, loader: torch.utils.data.DataLo
         all_targets.append(targets.numpy())
 
     metrics = compute_metrics(np.concatenate(all_targets), np.concatenate(all_probs), threshold=threshold, include_curves=False)
-
-    # Warmup 20 lượt, đo độ trễ trung bình trên 150 lượt batch=1 (độ trễ thực tế thiết bị biên).
     assert sample_one is not None
     for _ in range(20):
         sess.run(None, {input_name: sample_one})
     t0 = time.perf_counter()
-    n_runs = 150
-    for _ in range(n_runs):
+    for _ in range(150):
         sess.run(None, {input_name: sample_one})
-    ms_per_img = (time.perf_counter() - t0) * 1000.0 / n_runs
-    return metrics, round(ms_per_img, 3)
+    fwd_ms = round((time.perf_counter() - t0) * 1000.0 / 150, 3)
+    e2e_ms = _measure_e2e_ms(
+        sample_path, imgsz,
+        lambda t: sess.run(None, {input_name: t.numpy().astype(np.float32)})[0],
+        threshold,
+    )
+    return metrics, fwd_ms, e2e_ms
 
 
 def export_onnx_variants(
@@ -245,8 +282,9 @@ def run_onnx_int8_benchmark(run_dir: Path, data_dir: Path, out_dir: Path) -> dic
 
     model = build_model(ckpt["arch"], num_classes=3, pretrained=False).eval()
     model.load_state_dict(ckpt["state_dict"])
-    val_loader, _, _ = build_split_loader(data_dir, "val", imgsz=imgsz, batch_size=32)
+    val_loader, _, val_paths = build_split_loader(data_dir, "val", imgsz=imgsz, batch_size=32)
     train_loader, _, _ = build_split_loader(data_dir, "train", imgsz=imgsz, batch_size=1)
+    sample_path = val_paths[0]
 
     y_val, p_val, _ = predict_probs(model, val_loader, torch.device("cpu"))
     pt_m = compute_metrics(y_val, p_val, threshold=threshold, include_curves=False)
@@ -257,25 +295,29 @@ def run_onnx_int8_benchmark(run_dir: Path, data_dir: Path, out_dir: Path) -> dic
         t0 = time.perf_counter()
         for _ in range(150):
             model(dummy)
-    pt_ms = round((time.perf_counter() - t0) * 1000.0 / 150, 3)
+        pt_ms = round((time.perf_counter() - t0) * 1000.0 / 150, 3)
+        pt_e2e = _measure_e2e_ms(sample_path, imgsz, lambda t: model(t).numpy(), threshold)
 
     fp32_p, dyn_p, qdq_p = export_onnx_variants(model, run_dir / "weights", imgsz, train_loader)
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 4
-    rows = [("PyTorch FP32", run_dir / "weights" / "best.pt", pt_ms, pt_m)]
+    rows = [("PyTorch FP32", run_dir / "weights" / "best.pt", pt_ms, pt_e2e, pt_m)]
     for label, path in (("ONNX FP32", fp32_p), ("ONNX INT8 (Dynamic)", dyn_p), ("ONNX INT8 (Static QDQ)", qdq_p)):
         sess = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
-        m, ms = eval_ort_session(sess, val_loader, threshold)
-        rows.append((label, path, ms, m))
+        m, ms, e2e = eval_ort_session(sess, val_loader, threshold, sample_path, imgsz)
+        rows.append((label, path, ms, e2e, m))
 
     summary = {
         "run": run_dir.name, "threshold": threshold, "imgsz": imgsz,
         "variants": [
             {
                 "name": name, "size_mb": round(path.stat().st_size / 1e6, 2),
-                "ms_per_img": ms, "val_macro_f1": m["macro_f1"], "val_disease_recall": m["disease_recall"],
+                "ms_per_img": ms, "e2e_ms_per_img": e2e,
+                "val_macro_f1": m["macro_f1"],
+                "val_bean_rust_f1": m["per_class_f1"]["bean_rust"],
+                "val_disease_recall": m["disease_recall"],
             }
-            for name, path, ms, m in rows
+            for name, path, ms, e2e, m in rows
         ],
     }
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -84,12 +84,12 @@ Hai thước đo dùng nhất quán cho mọi run trên tập `val` (`261` ảnh
 - **Vì sao chỉ có `aug` tạo bước nhảy lớn (`+0.0191` đến `+0.0356` F1) trong khi `img224`, `wsd`, `lpft`, `ls` thất bại hoặc yếu hơn?** Đường cong `curves_batch1.png` và `curves_batch2.png` chỉ rõ nút thắt gốc của tập `774` ảnh chụp thực địa là **overfitting theo góc chụp và điều kiện ánh sáng**, không phải độ phân giải (`img224` vẫn cho `train_loss=0.0017` và spike `val_loss=1.83` y hệt baseline). `lpft_s0` chứng minh một phần giả thuyết H2 khi xóa sạch spike `val_loss` ở epoch 1–5 (`0.54–0.80` vs `1.98`), nhưng do `backbone_lr_mult=0.2` kết hợp lịch `linear` hạ dần từ epoch 6 khiến backbone bị thiếu ngân sách cập nhật (*under-adapted*). `wsd_s0` giữ đỉnh `lr=0.001` quá lâu trong môi trường không augmentation làm quỹ đạo dao động mạnh suốt epoch 8–17.
 - **Sàng lọc tốc độ học theo ngân sách (`figures/lr_sweep.json`, 5 mức `lr0` × 8 epoch trên `aug`, `seed=0`, tổng `14.0` phút):** `1e-4` đạt `0.8392` (chưa kịp hội tụ), `3e-4` đạt `0.9123`, **`1e-3` đạt đỉnh `0.9307`**, `3e-3` tụt còn `0.8901` (`val_loss` vọt `3.85`), và `1e-2` tụt còn `0.8863` (`val_loss` bùng nổ `1229.5` tại ep 2). Kết quả sàng lọc xác nhận lựa chọn `lr0=0.001` là tối ưu trong vùng tìm kiếm.
 - **Đường cong học (*Learning Curve*, `figures/learning_curve.json`, cấu hình `aug`, `20` epoch, `seed=0`):** Tăng dữ liệu train từ `25%` (`194` ảnh) → `50%` (`387`) → `75%` (`580`) → `100%` (`774`) giúp `val macro_f1` tăng đều tuyến tính: **`0.8931` → `0.9160` (+0.0229) → `0.9349` (+0.0189) → `0.9539` (+0.0190)**, trong khi `disease_recall` (@0.50) đã sớm đạt `0.9829` ngay từ `194` ảnh. Điều này cho thấy thêm dữ liệu vẫn mang lại lợi ích biên rất cao cho việc phân tách hai lớp bệnh dễ nhầm lẫn.
-- **Xuất ONNX và lượng tử hóa INT8 (`figures/onnx_int8_benchmark.json`, đo trên `aug_s0`, CPU batch=1, 150 lượt sau 20 warmup, ngưỡng `0.25`):**
-  - `PyTorch FP32` (`6.20 MB`): `15.68 ms/ảnh`, `val macro_f1 = 0.9539`, `val disease_recall = 0.9886`.
-  - **`ONNX FP32` (`6.09 MB`): `2.03 ms/ảnh` (nhanh gấp `7.7×`), giữ nguyên 100% `val macro_f1 = 0.9539` và `val disease_recall = 0.9886`.**
-  - `ONNX INT8 Dynamic` (`1.69 MB`): `11.78 ms/ảnh`, `val macro_f1` sụp xuống **`0.2501`**, `recall` tụt còn **`0.6629`**.
-  - `ONNX INT8 Static QDQ` (`1.72 MB`, hiệu chuẩn 64 ảnh train): `2.25 ms/ảnh`, `val macro_f1` sụp xuống **`0.3100`**, `recall` tụt còn **`0.7257`**.
-  - *Nguyên nhân & quyết định triển khai:* Kiến trúc MobileNetV3-Small dùng *Depthwise Separable Conv* kết hợp *HardSwish / Squeeze-and-Excitation* có biên độ kích hoạt lệch mạnh giữa các kênh, nên lượng tử hóa hậu huấn luyện (*PTQ*) INT8 per-tensor không dùng *QAT* làm sụp hoàn toàn đặc trưng đầu ra. Vì `ONNX FP32` đã đạt `2.03 ms/ảnh` (~493 FPS trên CPU) với `0%` suy giảm Recall, bản triển khai nên giữ **`ONNX FP32`**.
+- **Xuất ONNX và lượng tử hóa INT8 (`figures/onnx_int8_benchmark.json`, đo trên `aug_s0`, CPU Intel Core i7-1270P, `onnxruntime 1.32.0`, batch=1, bỏ 15–20 lượt warm-up, đo cả forward lẫn *end-to-end* gồm đọc ảnh JPEG + tiền xử lý + forward + softmax/ngưỡng `0.25`):**
+  - `PyTorch FP32` (`6.20 MB`): forward `7.98 ms/ảnh`, **end-to-end `14.07 ms/ảnh`**, `val macro_f1 = 0.9539`, `bean_rust F1 = 0.9302`, `val disease_recall = 0.9886`.
+  - **`ONNX FP32` (`6.09 MB`): forward `2.30 ms/ảnh` (nhanh gấp `3.5×`), end-to-end `12.75 ms/ảnh` (~78 FPS, trong đó đọc/resize ảnh JPEG chiếm ~10.4 ms), giữ nguyên 100% `val macro_f1 = 0.9539`, `bean_rust F1 = 0.9302`, `val disease_recall = 0.9886`.**
+  - `ONNX INT8 Dynamic` (`1.69 MB`): forward `11.88 ms/ảnh`, end-to-end `29.36 ms/ảnh`, `val macro_f1` sụp xuống **`0.2501`**, lớp khó nhất **`bean_rust F1` sụp về `0.0000`**, `recall` tụt còn **`0.6629`**.
+  - `ONNX INT8 Static QDQ` (`1.72 MB`, hiệu chuẩn 64 ảnh train): forward `3.01 ms/ảnh`, end-to-end `14.92 ms/ảnh`, `val macro_f1` sụp xuống **`0.3100`**, **`bean_rust F1 = 0.0000`**, `recall` tụt còn **`0.7257`**.
+  - *Nguyên nhân & quyết định triển khai:* Kiến trúc MobileNetV3-Small dùng *Depthwise Separable Conv* kết hợp *HardSwish / Squeeze-and-Excitation* có biên độ kích hoạt lệch mạnh giữa các kênh, nên lượng tử hóa hậu huấn luyện (*PTQ*) INT8 per-tensor không dùng *QAT* làm sập hoàn toàn lớp khó nhất `bean_rust` (`0.9302 → 0.0000`) và kéo tụt Recall. Vì `ONNX FP32` đã đạt `12.75 ms/ảnh` *end-to-end* với `0%` suy giảm Recall, bản triển khai giữ **`ONNX FP32`**.
 
 | Sàng lọc LR theo ngân sách (5 mức × 8 ep) | Đường cong học (25%–100% tập train) |
 |---|---|
@@ -136,7 +136,8 @@ verdict: B better on every resample of these seeds (val only)
 - **Chọn checkpoint đại diện:** Trong 5 seed của cấu hình chốt `aug` (`0.9462, 0.9465, 0.9539, 0.9542, 0.9579`), chọn **`aug_s0`** (`val macro_f1 = 0.9539`, đúng **trung vị** của 5 seed) thay vì lấy seed cao nhất `aug_s1` nhằm tránh thiên lệch chọn lọc (*selection bias*) trên `val`.
 - **Quy tắc hiệu chuẩn trên `val` (`tools/calibrate.py runs/aug_s0 --rule recall --target 0.985`):** Vì bỏ sót ổ dịch bệnh ngoài ruộng (FN) đắt hơn nhiều so với báo nhầm lá khỏe (FP), ta áp quy tắc **giữ `disease_recall >= 0.985`** với ngưỡng $P(\text{disease}) = 1 - P(\text{healthy})$ cao nhất có thể để bảo toàn Precision.
 - **Kết quả (`runs/aug_s0/threshold.json`):**
-  - Ngưỡng được chọn trên `val`: **`0.25`** → `val disease_precision = 1.0000`, `val disease_recall = 0.9886` (trùng mốc mặc định `0.25` của `calibrate.py`, và cải thiện rõ so với ngưỡng `argmax 0.50` vốn chỉ đạt `disease_recall = 0.9829` mà không phát sinh thêm ca báo nhầm nào trên `val`).
+  - Ngưỡng được chọn trên `val` theo quy tắc `recall >= 0.985`: **`0.25`** → `val disease_precision = 1.0000`, `val disease_recall = 0.9886`, `val disease_f1 = 0.9943` (trùng mốc mặc định `0.25` của `calibrate.py`, và tăng Recall so với ngưỡng `argmax 0.50` vốn chỉ đạt `0.9829` mà không phát sinh thêm ca báo nhầm nào trên `val`).
+  - Tham khảo ngưỡng tối ưu F1 nhị phân trên `val`: **`0.18`** → `P = 1.0000`, `R = 0.9943`, `F1 = 0.9971` (thấp hơn `0.25`; giữ `0.25` để có biên dự phòng chống báo nhầm trên dữ liệu mới mà vẫn vượt yêu cầu `recall >= 0.985`).
 - **Quy tắc khuyến nghị cho người dùng ở mục 1:** Áp ngưỡng **`0.25`** trên $P(\text{disease}) = 1 - P(\text{healthy})$: nếu $P(\text{disease}) \ge 0.25$, cảnh báo có bệnh và gán nhãn theo bệnh có xác suất cao hơn giữa `angular_leaf_spot` và `bean_rust`; ngược lại kết luận `healthy`.
 
 ![Đường cong Precision, Recall và F1 theo ngưỡng trên val của aug_s0](runs/aug_s0/threshold.png)
@@ -175,8 +176,8 @@ verdict: B better on every resample of these seeds (val only)
   - `src/eval_test_cls.py`: đánh giá tập test niêm phong 1 lần, ghi `runs/TEST_LOG.txt`.
   - `src/bonus_experiments.py`: chạy LR Sweep, Learning Curve và Export ONNX FP32 / INT8.
 
-```bash
-# 1. Cài đặt môi trường từ repo sạch
+```powershell
+# 1. Cài đặt môi trường từ repo sạch (Windows PowerShell; trên Linux/macOS thay .\.venv\Scripts\python.exe bằng .venv/bin/python)
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 .\.venv\Scripts\python.exe -m pip install pyyaml numpy pillow matplotlib scikit-learn pyarrow onnx onnxruntime onnxscript
@@ -199,10 +200,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -u -X utf8 -m src.plot_lab runs/base_s0 runs/img224_s0 runs/ls_s0 runs/ema_s0 --out figures/curves_batch2.png
 
 # 5. Chạy thêm 4 seed ghép cặp (seed 1..4) cho base và aug, rồi so sánh CI 95% bootstrap
-for s in 1 2 3 4; do
-  .\.venv\Scripts\python.exe -u -X utf8 -m src.train_cls --name base_s$s --epochs 20 --imgsz 160 --batch 32 --seed $s --lr0 0.001 --weight-decay 0.0001 --schedule linear --aug none
-  .\.venv\Scripts\python.exe -u -X utf8 -m src.train_cls --name aug_s$s --epochs 20 --imgsz 160 --batch 32 --seed $s --lr0 0.001 --weight-decay 0.0001 --schedule linear --aug field
-done
+foreach ($s in 1, 2, 3, 4) {
+  .\.venv\Scripts\python.exe -u -X utf8 -m src.train_cls --name "base_s$s" --epochs 20 --imgsz 160 --batch 32 --seed $s --lr0 0.001 --weight-decay 0.0001 --schedule linear --aug none
+  .\.venv\Scripts\python.exe -u -X utf8 -m src.train_cls --name "aug_s$s" --epochs 20 --imgsz 160 --batch 32 --seed $s --lr0 0.001 --weight-decay 0.0001 --schedule linear --aug field
+}
 .\.venv\Scripts\python.exe -X utf8 tools/compare.py --a "runs/base_s*" --b "runs/aug_s*" --metric macro_f1
 .\.venv\Scripts\python.exe -X utf8 tools/compare.py --a "runs/base_s*" --b "runs/aug_s*" --metric disease_recall
 .\.venv\Scripts\python.exe -X utf8 -m src.plot_lab runs/base_s0 runs/base_s1 runs/base_s2 runs/base_s3 runs/base_s4 runs/aug_s0 runs/aug_s1 runs/aug_s2 runs/aug_s3 runs/aug_s4 --bars --metric macro_f1 --out runs/val_bars.png
